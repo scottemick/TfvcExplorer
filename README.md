@@ -16,7 +16,7 @@ I also have separate PAT integration code for Visual Studio. My longer-term goal
 
 The app displays its version in the title bar, header and splash screen. `TfvcExplorer --version` also prints it. Download precompiled builds from [GitHub Releases](https://github.com/scottemick/TfvcExplorer/releases). Each release names its version, operating system and CPU architecture and includes SHA-256 checksums.
 
-Publisher code signing and Apple notarization are not configured for the initial 1.0 downloads. Operating-system security checks may warn about or block these downloads. See the release notes for the signing status and the platform's normal verification requirements. Checksums verify downloaded bytes; they are not a publisher signature.
+Publisher code signing and Apple notarization are not configured for the initial downloads. Starting with 1.0.1, macOS packages have complete ad-hoc bundle signatures and are verified again after archive extraction on their native CPU runners. These integrity signatures provide no verified publisher identity and do not satisfy Apple's notarization requirements. Operating-system security checks may still warn about or block these downloads. See [download instructions](DISTRIBUTION.md) for signing status and Apple's normal first-launch approval. Checksums verify downloaded bytes; they are not a publisher signature.
 
 ## Build and run
 
@@ -30,7 +30,7 @@ dotnet run --project src/Explorer.App -c Release --no-build
 
 Open `TfvcExplorer.sln` in a Visual Studio version that supports .NET 10. C# and Avalonia XAML are editable there. Avalonia's optional IDE extension adds XAML tooling and preview; no extension is required to build. See [Avalonia IDE setup](https://docs.avaloniaui.net/docs/get-started/set-up-your-ide).
 
-The portable projects target `net10.0`, not a Windows-only framework. Avalonia supports Windows, macOS and Linux; see its [supported platforms](https://docs.avaloniaui.net/docs/supported-platforms) for OS versions and native Linux dependencies. This preview was executed on Windows 11 ARM64. Cross-published output is not proof of execution on another operating system.
+The portable projects target `net10.0`, not a Windows-only framework. Avalonia supports Windows, macOS and Linux; see its [supported platforms](https://docs.avaloniaui.net/docs/supported-platforms) for OS versions and native Linux dependencies. Interactive workspace testing was performed on Windows 11 ARM64. Mac CI additionally verifies the extracted bundles and executes their apphosts on native Apple silicon and Intel runners. These checks do not replace interactive testing of a browser-downloaded app on every macOS version.
 
 ## History and diffs
 

@@ -104,7 +104,7 @@ foreach($dependency in $lock.dependencies.'net10.0'.PSObject.Properties | Where-
 foreach($notice in 'LICENSE.txt','ThirdPartyNotices.txt'){
     if(-not(Test-Path -LiteralPath (Join-Path $payload $notice))){throw "The self-contained runtime notice $notice is missing."}
 }
-[ordered]@{Product='TFVC Explorer';Version=$version;Runtime=$Runtime;DotnetRuntime=$runtimeVersion;Commit=$Commit;SelfContained=$true;PublisherSigned=$false;AppleNotarized=$false} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $package 'BUILD-INFO.json') -Encoding utf8
+[ordered]@{Product='TFVC Explorer';Version=$version;Runtime=$Runtime;DotnetRuntime=$runtimeVersion;Commit=$Commit;SelfContained=$true;PublisherSigned=$false;AppleNotarized=$false;MacAdHocSigned=$Runtime.StartsWith('osx-')} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $package 'BUILD-INFO.json') -Encoding utf8
 if($Runtime.StartsWith('win-')){
     Compress-Archive -LiteralPath $package -DestinationPath $archive -CompressionLevel Optimal
 }elseif($Runtime.StartsWith('linux-')){
@@ -118,7 +118,20 @@ if($Runtime.StartsWith('win-')){
     if($LASTEXITCODE -ne 0){throw 'Cannot set executable permission.'}
     & plutil -lint (Join-Path $bundle 'Contents/Info.plist')
     if($LASTEXITCODE -ne 0){throw 'Invalid app bundle metadata.'}
+    & (Join-Path $PSScriptRoot 'SignMacBundle.ps1') -BundlePath $bundle
     & ditto -c -k --sequesterRsrc --keepParent $package $archive
     if($LASTEXITCODE -ne 0){throw 'macOS archive creation failed.'}
+    # Verify the extracted bytes, as well as the bundle before archiving.
+    $roundtrip=Join-Path $stage 'roundtrip'
+    & ditto -x -k $archive $roundtrip
+    if($LASTEXITCODE -ne 0){throw 'macOS archive extraction failed.'}
+    $extracted=Join-Path $roundtrip ($name+'/TFVC Explorer.app')
+    & codesign --verify --deep --strict --verbose=4 $extracted
+    if($LASTEXITCODE -ne 0){throw 'The archived bundle failed signature verification.'}
+    $architecture=(& uname -m).Trim()
+    $expected=if($Runtime -eq 'osx-arm64'){'arm64'}else{'x86_64'}
+    if($architecture -ne $expected){throw 'Validate the Mac package on its native CPU runner.'}
+    $reportedVersion=& (Join-Path $extracted 'Contents/MacOS/TfvcExplorer') --version
+    if($LASTEXITCODE -ne 0 -or $reportedVersion.Trim() -ne $version){throw 'The extracted native apphost version check failed.'}
 }
 Get-Item -LiteralPath $archive | Select-Object Name,Length

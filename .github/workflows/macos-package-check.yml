@@ -1,7 +1,8 @@
 name: Mac package regression
 on:
   push:
-    branches: [fix/macos-bundle-signature]
+    branches: [main, fix/macos-bundle-signature]
+    paths: ['scripts/SignMacBundle.ps1', '.github/workflows/macos-package-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,4 +58,10 @@ jobs:
           ditto -x -k repaired.zip roundtrip
           codesign --verify --deep --strict --verbose=4 'roundtrip/TFVC Explorer.app'
           test "$("roundtrip/TFVC Explorer.app/Contents/MacOS/TfvcExplorer" --version)" = '1.0.0'
+          printf '\n' >> 'roundtrip/TFVC Explorer.app/Contents/Info.plist'
+          if codesign --verify --deep --strict 'roundtrip/TFVC Explorer.app'; then
+            echo 'ERROR: changing the sealed Info.plist should fail verification.'
+            exit 1
+          fi
+          echo 'Confirmed: modifying sealed bundle metadata is detected.'
           echo 'Ad-hoc integrity verified; Developer ID and notarization are still absent.'

@@ -11,7 +11,9 @@ These portable packages include the .NET runtime. Extract the complete archive b
 | Linux Intel/AMD | linux-x64.tar.gz | Run ./TfvcExplorer |
 | Linux ARM64 | linux-arm64.tar.gz | Run ./TfvcExplorer |
 
-Version 1.0 packages have no publisher certificate. macOS packages are not notarized. Windows SmartScreen or Apple Gatekeeper may warn or block execution. Signing is planned for a later release. Follow your organization's software policies and your platform's normal verification process. See [Microsoft SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) and [Apple's guidance](https://support.apple.com/102445).
+Packages have no publisher certificate. Starting with 1.0.1, macOS bundles have an ad-hoc integrity signature covering the complete app and its native libraries; this is not Developer ID signing or Apple notarization. Windows SmartScreen or Apple Gatekeeper may still warn or block execution. Publisher signing and notarization are planned for a later release. Follow your organization's software policies and your platform's normal verification process. See [Microsoft SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) and [Apple's guidance](https://support.apple.com/102445).
+
+On a Mac, choose ARM64 for Apple silicon and x64 for Intel. If macOS blocks this unnotarized download, after attempting to open it you can use **System Settings → Privacy & Security → Open Anyway**, if offered, after verifying its origin and checksum. See Apple's guidance above. A damaged-app warning is a reason to stop and check the download and its signature; do not disable Gatekeeper or remove quarantine attributes to hide a packaging failure. Mac packages from 1.0.0 lack a complete bundle signature; use 1.0.1 or newer.
 
 The release includes SHA256SUMS.txt. On Windows use `Get-FileHash <archive> -Algorithm SHA256`; on macOS use `shasum -a 256 <archive>`; on Linux use `sha256sum <archive>`. Compare the complete hash with the matching release entry. A checksum detects differing bytes; it does not establish publisher identity.
 
