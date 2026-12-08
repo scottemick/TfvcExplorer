@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>TfvcExplorer</AssemblyName><TreatWarningsAsErrors>true</TreatWarningsAsErrors><AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault></PropertyGroup>
+  <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>TfvcExplorer</AssemblyName><TreatWarningsAsErrors>true</TreatWarningsAsErrors><AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault><ApplicationIcon>Assets/AppIcon.ico</ApplicationIcon></PropertyGroup>
+  <ItemGroup><AvaloniaResource Include="Assets/**"/></ItemGroup>
   <ItemGroup><PackageReference Include="Avalonia.Desktop" Version="12.2.1"/><PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1"/><PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2"/></ItemGroup>
   <ItemGroup><ProjectReference Include="../Explorer.Core/Explorer.Core.csproj"/><None Update="WorkspaceBridge.ps1" CopyToOutputDirectory="PreserveNewest"/><None Update="ChangesetComment.ps1" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
 </Project>

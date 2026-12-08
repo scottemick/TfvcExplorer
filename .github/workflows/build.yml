@@ -29,6 +29,7 @@ jobs:
       - run: dotnet restore TfvcExplorer.sln --locked-mode
       - run: dotnet build TfvcExplorer.sln -c Release --no-restore
       - run: dotnet run --project tests/Explorer.Checks -c Release --no-build
+      - run: dotnet run --project tests/Explorer.UiChecks -c Release --no-build
       - run: dotnet publish src/Explorer.App -c Release -r ${{ matrix.rid }} --self-contained true -o artifacts/${{ matrix.rid }}
       - shell: pwsh
         run: Copy-Item LICENSE,THIRD-PARTY-NOTICES.md -Destination artifacts/${{ matrix.rid }}/

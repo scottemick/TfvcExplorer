@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Explorer.App", "src\Explore
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Explorer.Checks", "tests\Explorer.Checks\Explorer.Checks.csproj", "{CAB2C49D-B4E7-4296-9C85-DFB7812A7E58}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Explorer.UiChecks", "tests\Explorer.UiChecks\Explorer.UiChecks.csproj", "{63684023-6A29-42C8-9EB7-76FEEE257F3B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{CAB2C49D-B4E7-4296-9C85-DFB7812A7E58}.Release|x64.Build.0 = Release|Any CPU
 		{CAB2C49D-B4E7-4296-9C85-DFB7812A7E58}.Release|x86.ActiveCfg = Release|Any CPU
 		{CAB2C49D-B4E7-4296-9C85-DFB7812A7E58}.Release|x86.Build.0 = Release|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Debug|x64.Build.0 = Debug|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Debug|x86.Build.0 = Debug|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Release|x64.ActiveCfg = Release|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Release|x64.Build.0 = Release|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Release|x86.ActiveCfg = Release|Any CPU
+		{63684023-6A29-42C8-9EB7-76FEEE257F3B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

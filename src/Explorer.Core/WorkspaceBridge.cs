@@ -17,7 +17,7 @@ public sealed class WorkspaceBridge
         this.stateRoot = stateRoot ?? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TfvcExplorer");
     }
     public string RecoveryDetails => HasUnresolvedOperation ? File.ReadAllText(RecoveryFile) : "No unresolved operation recorded by Explorer.";
-    public static bool IsMutation(WorkspaceRequest request) => !request.Preview && request.Operation is "checkout" or "add" or "get" or "submit" or "comment-edit";
+    public static bool IsMutation(WorkspaceRequest request) => !request.Preview && request.Operation is "checkout" or "add" or "get" or "submit" or "comment-edit" or "undo";
     public async Task<JsonElement> RunAsync(WorkspaceRequest request, CancellationToken token)
     {
         if (!OperatingSystem.IsWindows() || connection.Adapter is null || !Environment.MachineName.Equals(connection.Adapter.ComputerName, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Workspace operations require the configured Windows workspace host and guarded module.");

@@ -18,6 +18,7 @@ try {
         'status' { Get-TfvcStatus -Path $r.Path @common }
         'pending' { @(Get-TfvcPendingChange -Path $r.Path @common) }
         'checkout' { Invoke-TfvcCheckout -Path ([string[]]$r.Paths) -Confirm:$false @common }
+        'undo' { Undo-TfvcCheckout -Path $r.Path -Confirm:$false @common }
         'add' {
             $argsAdd=@{Path=[string[]]$r.Paths;Preview=[bool]$r.Preview;Confirm=$false}
             if ($r.ExpectedServerPaths) { $argsAdd.ExpectedServerPath=[string[]]$r.ExpectedServerPaths }

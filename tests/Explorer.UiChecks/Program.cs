@@ -1,0 +1,40 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Explorer.App;
+using Explorer.Core;
+using System.Reflection;
+
+AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions {UseHeadlessDrawing=false}).UseSkia().SetupWithoutStarting();
+void Need(bool b,string message){if(!b)throw new Exception(message);Console.WriteLine("PASS "+message);}
+void Pump(){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();Dispatcher.UIThread.RunJobs();}
+var main=new MainWindow();main.Show();Pump();
+Need(main.Icon is not null,"Code-drawn window icon loads");
+var tabs=main.FindControl<TabControl>("MainTabs")!;tabs.SelectedIndex=1;
+var grid=main.FindControl<DataGrid>("BrowserGrid")!;
+var a=new ServerItem("$/Project/First.cs",false,1,20);var b=new ServerItem("$/Project/Second.cs",false,2,30);
+grid.ItemsSource=new[]{a,b};grid.SelectedItem=a;Pump();main.UpdateLayout();Pump();
+var rows=grid.GetVisualDescendants().OfType<DataGridRow>().ToArray();
+var row=rows.Single(x=>ReferenceEquals(x.DataContext,b));
+var point=row.TranslatePoint(new Point(80,row.Bounds.Height/2),main)!.Value;
+main.MouseDown(point,MouseButton.Right,RawInputModifiers.None);main.MouseUp(point,MouseButton.Right,RawInputModifiers.None);Pump();
+Need(ReferenceEquals(grid.SelectedItem,b),"Right-click targets the row under the pointer instead of the old selection");
+var menu=(ContextMenu?)typeof(MainWindow).GetField("workspaceContextMenu",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(main);
+Need(menu is not null && menu.IsOpen,"Browser context menu opens from a real context gesture");
+var items=menu!.Items.OfType<MenuItem>().ToArray();
+Need(items.Any(x=>x.Header?.ToString()?.Contains("Check out this file")==true),"Checkout action is discoverable in the context menu");
+Need(items.Any(x=>x.Header?.ToString()=="Add new files…"),"Add action is discoverable in the context menu");
+Need(items.Any(x=>x.Header?.ToString()?.Contains("prepare check-in")==true),"Check-in review is discoverable in the context menu");
+Need(items.Where(x=>x.Header?.ToString()?.Contains("Check out this file")==true).All(x=>!x.IsEnabled),"Workspace writes remain disabled without a verified adapter");
+menu.Close();main.Close();Pump();
+var type=typeof(MainWindow).Assembly.GetType("Explorer.App.SplashWindow")!;
+var splash=(Window)Activator.CreateInstance(type,true)!;splash.Show();Pump();
+var skip=(Task)type.GetProperty("SkipRequested")!.GetValue(splash)!;
+Need(!skip.IsCompleted,"Splash initially allows the full display interval");
+splash.KeyPressQwerty(PhysicalKey.Escape,RawInputModifiers.None);splash.KeyReleaseQwerty(PhysicalKey.Escape,RawInputModifiers.None);Pump();
+Need(skip.IsCompletedSuccessfully,"Escape skips the splash through its actual keyboard handler");splash.Close();Pump();
+Console.WriteLine("All UI checks passed without opening a desktop window or contacting TFVC.");

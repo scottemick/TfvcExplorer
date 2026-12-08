@@ -38,7 +38,11 @@ The module and proprietary TFVC SDK are not bundled or redistributed. This adapt
 
 Use `examples/profile.example.json` as a metadata-only template. Place a real profile in `local-profile.json` beside the executable, or launch with `--profile /path/to/profile.json`. Keep real profiles private. The `PatFile` field references an existing PowerShell DPAPI-protected credential; the app never copies or replaces that file. DPAPI works only in its owning Windows logon.
 
-**Workspace & review** supports pending-file diffs, explicit exclusive checkout, previewed explicit file adds, guarded Get Latest, saved check-in plans, policy preview and reviewed submission. Get Latest is scoped to an existing mapped local folder; workspace-root Get is disabled. The adapter refuses recursive adds and delegates all workspace mutation checks to the existing module.
+Choose **Pending / Check in** in the top toolbar or the **Pending & check-in** tab for pending-file diffs, explicit exclusive checkout, previewed file adds, guarded Get Latest, saved check-in plans, policy preview and reviewed submission. The page explains whether a connection or Windows adapter is required to enable its controls.
+
+Right-click a file or folder in **Folders** for history, exclusive checkout, Add, pending/check-in review and scoped Get Latest. The menu uses the row under the pointer. File checkout is enabled only for a downloaded local file. Right-click pending changes for a diff, check-in review, refresh, or unchanged-checkout undo. Undo refuses modified contents and never silently discards edits.
+
+Get Latest is scoped to an existing mapped local folder; workspace-root Get is disabled. The adapter refuses recursive adds and delegates all workspace mutation checks to the existing module.
 
 A saved plan pins the selected files, hashes, comment and workspace. Submission requires an existing approved release-scope review and a final review of the exact plan. Explorer checks that the plan has not changed after preview. The module still revalidates contents, locks, policies, approval and durable receipts at submission time.
 
@@ -54,6 +58,8 @@ Comment updates change metadata, not file revisions, checkouts or workspace cont
 
 ## Checks and distribution
 
+The Light Trail icon is drawn in C# and supplied as PNG, SVG and a Windows ICO with seven sizes. Regenerate it with `dotnet run --project tools/Branding -- src/Explorer.App/Assets --tron --export-g`. The app shows the same mark in its title bar and header. A three-second startup splash animates its cyan/orange light trails using native Avalonia drawing; press Escape to skip to the ready app, or use `--no-splash` to disable the splash entirely.
+
 ```sh
 dotnet run --project tests/Explorer.Checks -c Release
 dotnet publish src/Explorer.App -c Release -r linux-x64 --self-contained true -o artifacts/linux-x64
@@ -61,7 +67,11 @@ dotnet publish src/Explorer.App -c Release -r linux-x64 --self-contained true -o
 
 Supported publish targets in the included GitHub workflow are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. Each build runs the portable deterministic checks; no live credentials are required by CI. macOS application bundling, signing/notarization, installers and Linux desktop packages are future distribution work. The workflow uploads build artifacts and does not publish a release automatically.
 
-The check runner verifies randomized diff reconstruction, newline and encoding handling, binary refusal, identity pinning, URL escaping, history/change pagination, adds/deletes/renames, cancellation and receipt-marker preservation. Optional live reads use a private profile:
+The check runner verifies randomized diff reconstruction, newline and encoding handling, binary refusal, identity pinning, URL escaping, history/change pagination, adds/deletes/renames, cancellation and receipt-marker preservation.
+
+`dotnet run --project tests/Explorer.UiChecks -c Release` additionally verifies real right-click row targeting, context-menu discovery, safe disabled write actions without an adapter, icon loading, and the splash Escape handler. These checks use Avalonia's headless platform and do not contact TFVC or open a desktop window.
+
+Optional live reads use a private profile:
 
 ```sh
 dotnet run --project tests/Explorer.Checks -c Release -- --live --profile /private/profile.json

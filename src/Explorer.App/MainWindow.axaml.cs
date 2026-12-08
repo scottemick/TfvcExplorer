@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Icon = Branding.WindowIcon();
+        InitializeWorkspaceMenus();
         var args = Environment.GetCommandLineArgs();
         var option = Array.IndexOf(args, "--profile");
         var profile = option >= 0 && option + 1 < args.Length ? args[option + 1] : Path.Combine(AppContext.BaseDirectory, "local-profile.json");
@@ -39,10 +41,14 @@ public partial class MainWindow : Window
     }
     private void SetBusy(bool busy)
     {
+        if (busy) workspaceContextMenu?.Close();
         foreach (var control in new Control[] { NavigationButtons, HistoryActions, FolderActions, WorkspaceActions, PlanActions, CompareButton, PathBox, CommentBox, ScopeBox, HistoryGrid, ChangesGrid, BrowserGrid, PendingGrid }) control.IsEnabled = !busy;
         CancelButton.IsEnabled = busy;
         WorkspaceActions.IsEnabled = !busy && bridge is not null;
         PlanActions.IsEnabled = !busy && bridge is not null;
+        WorkspaceStatus.Text = !connected ? "Connect first to enable checkout, add and check-in."
+            : bridge is null ? "This connection supports history and diffs. Workspace actions require a configured Windows adapter."
+            : "Choose files to check out or add, or select pending files below to prepare a check-in.";
     }
     private async Task RunAsync(string label, Func<CancellationToken, Task> action)
     {
@@ -75,7 +81,7 @@ public partial class MainWindow : Window
         }
         await RunAsync("Connect and read history", async token =>
         {
-            connected = false; client?.Dispose();
+            connected = false; bridge = null; client?.Dispose();
             client = new TfvcClient(connection!, credential: session is null ? null : () => session.Header);
             var identity = await client.VerifyIdentityAsync(token); connected = true;
             IdentityLabel.Text = identity + " · " + new Uri(connection!.CollectionUrl).Host;
@@ -193,10 +199,10 @@ public partial class MainWindow : Window
         RequireConnection(); if (PendingGrid.SelectedItem is not PendingFile file) throw new InvalidOperationException("Select a pending file.");
         await ShowDiffAsync(await client!.ComparePendingAsync(file, token), token);
     });
-    private async Task<string[]> ChooseFilesAsync(string title)
+    private async Task<string[]> ChooseFilesAsync(string title, string? startFolder = null)
     {
         RequireBridge();
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = title, AllowMultiple = true, SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(connection!.WorkspaceRoot!) });
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = title, AllowMultiple = true, SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(startFolder ?? connection!.WorkspaceRoot!) });
         return files.Select(x => x.TryGetLocalPath() ?? throw new ArgumentException("Only local files can be selected.")).Select(connection!.ValidateLocalPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
     private string Coordination(IEnumerable<string> paths) => paths.Any(p => (connection?.Adapter?.CoordinationPaths ?? []).Any(c => p.Equals(c, StringComparison.OrdinalIgnoreCase) || p.StartsWith(c.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
@@ -205,25 +211,44 @@ public partial class MainWindow : Window
     private async void Checkout_Click(object? sender, RoutedEventArgs e) => await RunAsync("Exclusive checkout", async token =>
     {
         var files = await ChooseFilesAsync("Select exact tracked files for exclusive checkout"); if (files.Length == 0) return;
+        await CheckoutFilesAsync(files, token);
+    });
+    private async Task CheckoutFilesAsync(string[] files, CancellationToken token)
+    {
+        RequireBridge();
+        foreach (var file in files)
+        {
+            connection!.ValidateLocalPath(file);
+            if (!File.Exists(file)) throw new InvalidOperationException("This file is not present locally. Get it into the mapped workspace before checking it out.");
+        }
         if (await Dialogs.ReviewAsync(this, "Confirm exclusive checkout", "Acquire and verify exclusive locks for:\n\n" + string.Join("\n", files) + "\n\nGet Latest must be completed first. Existing shared edits are not silently upgraded.", "Acquire exclusive locks", Coordination(files)))
             await WorkspaceAsync(new WorkspaceRequest("checkout", Paths: files), token);
-    });
+    }
     private async void Add_Click(object? sender, RoutedEventArgs e) => await RunAsync("Preview explicit adds", async token =>
     {
         var files = await ChooseFilesAsync("Select exact new files to add (no recursive folders)"); if (files.Length == 0) return;
+        await AddFilesAsync(files, token);
+    });
+    private async Task AddFilesAsync(string[] files, CancellationToken token)
+    {
         var preview = await WorkspaceAsync(new WorkspaceRequest("add", Paths: files, Preview: true), token);
         var destinations = preview.GetProperty("Files").EnumerateArray().Select(x => x.GetProperty("ServerPath").GetString()!).ToArray();
         if (await Dialogs.ReviewAsync(this, "Review explicit adds", WorkspaceOutput.Text ?? "", "Pend exactly these files", Coordination(files)))
             await WorkspaceAsync(new WorkspaceRequest("add", Paths: files, ExpectedServerPaths: destinations), token);
-    });
+    }
     private async void Get_Click(object? sender, RoutedEventArgs e) => await RunAsync("Preview Get Latest", async token =>
     {
         var path = FolderScope();
+        await GetFolderAsync(path, token);
+    });
+    private async Task GetFolderAsync(string path, CancellationToken token)
+    {
+        RequireBridge(); connection!.ValidateLocalPath(path);
         if (path.Equals(connection!.WorkspaceRoot, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Choose a specific project or folder before Get Latest. Workspace-root Get is disabled.");
         await WorkspaceAsync(new WorkspaceRequest("get", Path: path, Preview: true), token);
         if (await Dialogs.ReviewAsync(this, "Review Get Latest", path + "\n\n" + WorkspaceOutput.Text + "\n\nThe module rechecks affected pending work, modified files, links and conflicts before applying. It never forces overwrites or automatic conflict resolution.", "Run guarded Get Latest", Coordination([path])))
             await WorkspaceAsync(new WorkspaceRequest("get", Path: path), token);
-    });
+    }
     private async void Plan_Click(object? sender, RoutedEventArgs e) => await RunAsync("Create and preview check-in plan", async token =>
     {
         var files = PendingGrid.SelectedItems.Cast<PendingFile>().Where(x => x.ItemType == "File").ToArray();
