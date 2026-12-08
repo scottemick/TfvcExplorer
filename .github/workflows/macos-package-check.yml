@@ -1,0 +1,60 @@
+name: Mac package regression
+on:
+  push:
+    branches: [fix/macos-bundle-signature]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            rid: osx-arm64
+          - os: macos-15-intel
+            rid: osx-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Inspect the published 1.0.0 package
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          name="TfvcExplorer-1.0.0-$RID.zip"
+          base='https://github.com/scottemick/TfvcExplorer/releases/download/v1.0.0'
+          curl --fail --location --retry 3 "$base/$name" -o original.zip
+          curl --fail --location --retry 3 "$base/SHA256SUMS.txt" -o SHA256SUMS.txt
+          expected=$(awk -v name="$name" '$2 == name {print $1}' SHA256SUMS.txt)
+          test -n "$expected"
+          echo "$expected  original.zip" | shasum -a 256 -c -
+          ditto -x -k original.zip extracted
+          app="extracted/TfvcExplorer-1.0.0-$RID/TFVC Explorer.app"
+          file "$app/Contents/MacOS/TfvcExplorer"
+          codesign -d --verbose=4 "$app" 2>&1 || true
+          if codesign --verify --deep --strict --verbose=4 "$app"; then
+            echo 'Original bundle passed integrity verification.'
+          else
+            echo 'REPRODUCED: original bundle fails code-signature verification.'
+          fi
+      - name: Repair and verify the complete bundle in isolated CI storage
+        shell: pwsh
+        run: ./scripts/SignMacBundle.ps1 -BundlePath 'extracted/TfvcExplorer-1.0.0-${{ matrix.rid }}/TFVC Explorer.app'
+      - name: Execute the native apphost and round-trip the signed archive
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          app="extracted/TfvcExplorer-1.0.0-$RID/TFVC Explorer.app"
+          test "$("$app/Contents/MacOS/TfvcExplorer" --version)" = '1.0.0'
+          ditto -c -k --sequesterRsrc --keepParent "$app" repaired.zip
+          ditto -x -k repaired.zip roundtrip
+          codesign --verify --deep --strict --verbose=4 'roundtrip/TFVC Explorer.app'
+          test "$("roundtrip/TFVC Explorer.app/Contents/MacOS/TfvcExplorer" --version)" = '1.0.0'
+          echo 'Ad-hoc integrity verified; Developer ID and notarization are still absent.'
