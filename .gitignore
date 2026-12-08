@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+local-profile.json
+*.dpapi
+*.request.json
+*.plan.json
+unresolved-operation.json
+artifacts/
+app/

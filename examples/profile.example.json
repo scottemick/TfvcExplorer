@@ -1,0 +1,16 @@
+{
+  "CollectionUrl": "https://dev.azure.com/your-organization/",
+  "ServerRoot": "$/YourProject",
+  "Account": "you@example.com",
+  "WorkspaceRoot": "C:\\Code\\YourProject",
+  "PatFile": "C:\\Users\\you\\AppData\\Local\\YourExistingClient\\pat.dpapi",
+  "Adapter": {
+    "ModulePath": "C:\\Tools\\TfvcPat\\TfvcPat.psd1",
+    "ConnectionName": "your-existing-connection",
+    "ComputerName": "YOUR-WINDOWS-PC",
+    "CoordinationPaths": ["C:\\Code\\YourProject\\SharedLibrary"],
+    "CoordinationMessage": "I coordinated this shared path with its maintainers, completed Get Latest, and approve this exact operation.",
+    "SdkDirectory": "C:\\Path\\To\\Installed\\Team Explorer",
+    "MutexPrefix": "Global\\YourExistingTfvcClient-"
+  }
+}

@@ -1,0 +1,78 @@
+# TFVC Explorer
+
+A small, independent desktop client for Azure DevOps TFVC, built with Avalonia, .NET 10 LTS and C# 14. MIT licensed. It opens without Visual Studio or the TFVC SDK.
+
+## Build and run
+
+Install the .NET 10 SDK or a newer stable SDK. From this directory:
+
+```sh
+dotnet restore TfvcExplorer.sln --locked-mode
+dotnet build TfvcExplorer.sln -c Release --no-restore
+dotnet run --project src/Explorer.App -c Release --no-build
+```
+
+Open `TfvcExplorer.sln` in a Visual Studio version that supports .NET 10. C# and Avalonia XAML are editable there. Avalonia's optional IDE extension adds XAML tooling and preview; no extension is required to build. See [Avalonia IDE setup](https://docs.avaloniaui.net/docs/get-started/set-up-your-ide).
+
+The portable projects target `net10.0`, not a Windows-only framework. Avalonia supports Windows, macOS and Linux; see its [supported platforms](https://docs.avaloniaui.net/docs/supported-platforms) for OS versions and native Linux dependencies. This preview was executed on Windows 11 ARM64. Cross-published output is not proof of execution on another operating system.
+
+## History and diffs
+
+Choose **Connect**, enter your HTTPS Azure DevOps collection URL, TFVC project path and expected account email, then enter a PAT. Code read permission is sufficient for the portable history features. The session PAT is kept in memory and never saved. There is no token command-line option.
+
+Enter a literal path such as `$/Project/Folder/File.cs`, then choose **History**. Select a changeset to load its complete changed-file list; double-click a file to compare its contents as of that changeset against the preceding server revision. Adds and deletes compare against an empty side; renames use the original path supplied by the server. **Load older** pages through history. **Details** shows the full changeset metadata and comment. **Folders** loads only one level at a time.
+
+Text diffs show line numbers, additions/removals, encodings, byte counts, line endings and final-newline differences. The decoder respects recorded UTF and legacy code-page metadata. Binary files are refused. File downloads are limited to 4 MB per side and comparisons to 60,000 combined lines. Complex changes use a clearly labelled complete-replacement view when the alignment budget is reached.
+
+Requests and diff calculation are cancellable. Network and legacy SDK operations run without blocking the UI dispatcher. Operations have a three-minute application deadline, with a 45-second HTTP response-header deadline. Cancel stops waiting and terminates legacy worker processes; interrupted writes require review of the actual server/workspace state.
+
+## Optional Windows workspace adapter
+
+History and file comparison do not require a workspace. Pending changes and workspace writes require a separately installed, trusted `TfvcPat` module exposing these public commands:
+
+- `Get-TfvcStatus`, `Get-TfvcPendingChange`, `Update-TfvcWorkspace`
+- `Invoke-TfvcCheckout`, `Add-TfvcItem`
+- `New-TfvcCheckinPlan`, `Submit-TfvcChange`
+
+The module and proprietary TFVC SDK are not bundled or redistributed. This adapter runs in isolated x86 Windows PowerShell on the workspace-owning Windows computer. The module must already be configured with its own account, mapping, policies, approved release-scope gate and receipt handling. Explorer does not configure workspaces, change Visual Studio settings or create approval records.
+
+Use `examples/profile.example.json` as a metadata-only template. Place a real profile in `local-profile.json` beside the executable, or launch with `--profile /path/to/profile.json`. Keep real profiles private. The `PatFile` field references an existing PowerShell DPAPI-protected credential; the app never copies or replaces that file. DPAPI works only in its owning Windows logon.
+
+**Workspace & review** supports pending-file diffs, explicit exclusive checkout, previewed explicit file adds, guarded Get Latest, saved check-in plans, policy preview and reviewed submission. Get Latest is scoped to an existing mapped local folder; workspace-root Get is disabled. The adapter refuses recursive adds and delegates all workspace mutation checks to the existing module.
+
+A saved plan pins the selected files, hashes, comment and workspace. Submission requires an existing approved release-scope review and a final review of the exact plan. Explorer checks that the plan has not changed after preview. The module still revalidates contents, locks, policies, approval and durable receipts at submission time.
+
+If a write is cancelled or fails, Explorer leaves `unresolved-operation.json` in the current user's local application-data `TfvcExplorer` directory. Further writes and replacement plan creation stop until recovery is reviewed. Preserve the original check-in plan and the module's receipts. Recovery acknowledgement clears only Explorer's marker, never a module receipt. Do not blindly resubmit or recreate a plan after an uncertain outcome. Some installed module versions have a documented implicit-parent-folder receipt issue; use their established reconciliation procedure.
+
+## Edit a changeset comment
+
+The optional Windows adapter also provides **Edit comment** for a loaded changeset. It uses the installed TFVC SDK's documented metadata update API; the public REST history API does not expose this operation. The UI separates editable prose from durable receipt markers, shows the exact old and replacement comments, and requires confirmation before writing.
+
+The SDK worker re-reads the current comment before saving, refuses stale expected text, preserves tool receipt markers, writes once without automatic retry, and reads back the result. The SDK has no atomic compare-and-swap for comments, so avoid simultaneous edits by different clients. Server permissions determine whether you may edit your own or another user's comment. See [Microsoft's changeset documentation](https://learn.microsoft.com/en-us/azure/devops/repos/tfvc/changeset-command).
+
+Comment updates change metadata, not file revisions, checkouts or workspace contents. They still require a PAT with the appropriate write scope and server permissions. A Code Read-only PAT cannot save a comment.
+
+## Checks and distribution
+
+```sh
+dotnet run --project tests/Explorer.Checks -c Release
+dotnet publish src/Explorer.App -c Release -r linux-x64 --self-contained true -o artifacts/linux-x64
+```
+
+Supported publish targets in the included GitHub workflow are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. Each build runs the portable deterministic checks; no live credentials are required by CI. macOS application bundling, signing/notarization, installers and Linux desktop packages are future distribution work. The workflow uploads build artifacts and does not publish a release automatically.
+
+The check runner verifies randomized diff reconstruction, newline and encoding handling, binary refusal, identity pinning, URL escaping, history/change pagination, adds/deletes/renames, cancellation and receipt-marker preservation. Optional live reads use a private profile:
+
+```sh
+dotnet run --project tests/Explorer.Checks -c Release -- --live --profile /private/profile.json
+```
+
+Live checks are read-only. Private workspace integration checks additionally take `--workspace --bridge <WorkspaceBridge.ps1> --state <private scratch folder>` and read pending state and SDK comment metadata. No real checkout, add, Get or check-in is performed by the tests.
+
+Package public source with `scripts/PackSource.ps1`. It uses an explicit allowlist and excludes local profiles, credentials, build output, worker requests, plans and receipts. Never upload the entire personal project directory or application-data directory. Review the resulting source archive before publishing it.
+
+## Preview status
+
+This is an initial working preview, not an official Microsoft client. Azure DevOps Services REST API 7.1 was verified live. Older on-premises TFS servers and other authentication providers have not been validated. Workspace mutations retain the external module's capabilities and limitations; the portable UI does not make those Windows-only SDK operations cross-platform.
+
+See `LICENSE` and `THIRD-PARTY-NOTICES.md` before redistribution.
