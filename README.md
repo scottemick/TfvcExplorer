@@ -8,6 +8,10 @@ I created TFVC Explorer after repeated trouble with the standard TFS/TFVC integr
 
 Working with personal access token (PAT) authentication gave me a dependable way to connect and keep working. That became the foundation for this standalone client: quick history and diffs, cancellable requests, and clear reviews before submitting changes. My goal is to keep using Visual Studio as an editor while making day-to-day TFVC work more reliable.
 
+## Related Visual Studio PAT work
+
+I also have separate PAT integration code for Visual Studio. My longer-term goal is to make that source public and provide an extension people can install in Visual Studio. This is a separate companion project and is not included in this repository or these downloads. A link will be added here when it is publicly available.
+
 ## Version and downloads
 
 The app displays its version in the title bar, header and splash screen. `TfvcExplorer --version` also prints it. Download precompiled builds from [GitHub Releases](https://github.com/scottemick/TfvcExplorer/releases). Each release names its version, operating system and CPU architecture and includes SHA-256 checksums.
