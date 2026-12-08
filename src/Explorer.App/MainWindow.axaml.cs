@@ -28,6 +28,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Icon = Branding.WindowIcon();
+        Title = "TFVC Explorer · " + ProductInfo.Version;
+        VersionLabel.Text = "Version " + ProductInfo.Version;
         InitializeWorkspaceMenus();
         var args = Environment.GetCommandLineArgs();
         var option = Array.IndexOf(args, "--profile");

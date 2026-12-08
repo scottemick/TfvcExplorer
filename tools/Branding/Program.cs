@@ -60,6 +60,7 @@ if(args.Contains("--export-g"))
 {
  var selected=concepts.Single(x=>x.Id=="G");
  using(var icon=RenderIcon(selected,512))using(var png=icon.Encode(SKEncodedImageFormat.Png,100))File.WriteAllBytes(Path.Combine(output,"AppIcon.png"),png.ToArray());
+ using(var icon=RenderIcon(selected,1024))using(var png=icon.Encode(SKEncodedImageFormat.Png,100))File.WriteAllBytes(Path.Combine(output,"AppIcon-1024.png"),png.ToArray());
  File.WriteAllText(Path.Combine(output,"AppIcon.svg"),Svg(selected));
  int[] sizes=[16,24,32,48,64,128,256];var images=new List<byte[]>();
  foreach(var size in sizes){using var icon=RenderIcon(selected,size);using var png=icon.Encode(SKEncodedImageFormat.Png,100);images.Add(png.ToArray());}

@@ -63,6 +63,10 @@ public sealed record ChangedItem(ServerItem Item, string ChangeType, string? Sou
 {
     public string Path => Item.Path;
 }
-public sealed record PendingFile(string ServerPath, string LocalPath, string ItemType, string Change, string Lock, bool Eligible, string? Reason, string? Hash, long Length, int BaseVersion, int Encoding);
+public sealed record PendingFile(string ServerPath, string LocalPath, string ItemType, string Change, string Lock, bool Eligible, string? Reason, string? Hash, long Length, int BaseVersion, int Encoding)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string BaseVersionLabel => BaseVersion == 0 ? "New" : $"C{BaseVersion}";
+}
 public sealed record FileText(string Text, int Encoding, long Bytes);
 public sealed record Comparison(string Title, string BeforeLabel, string AfterLabel, FileText Before, FileText After);

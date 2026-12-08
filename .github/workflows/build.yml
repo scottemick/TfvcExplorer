@@ -1,5 +1,9 @@
 name: Desktop builds
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -32,8 +36,11 @@ jobs:
       - run: dotnet run --project tests/Explorer.UiChecks -c Release --no-build
       - run: dotnet publish src/Explorer.App -c Release -r ${{ matrix.rid }} --self-contained true -o artifacts/${{ matrix.rid }}
       - shell: pwsh
-        run: Copy-Item LICENSE,THIRD-PARTY-NOTICES.md -Destination artifacts/${{ matrix.rid }}/
+        run: ./scripts/PackageRelease.ps1 -Runtime '${{ matrix.rid }}' -PublishDirectory 'artifacts/${{ matrix.rid }}' -Commit $env:GITHUB_SHA
       - uses: actions/upload-artifact@v7
         with:
           name: TfvcExplorer-${{ matrix.rid }}
-          path: artifacts/${{ matrix.rid }}/
+          path: |
+            packages/*.zip
+            packages/*.tar.gz
+          if-no-files-found: error

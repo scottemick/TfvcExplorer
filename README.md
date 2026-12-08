@@ -2,6 +2,18 @@
 
 A small, independent desktop client for Azure DevOps TFVC, built with Avalonia, .NET 10 LTS and C# 14. MIT licensed. It opens without Visual Studio or the TFVC SDK.
 
+## Why I built this
+
+I created TFVC Explorer after repeated trouble with the standard TFS/TFVC integration in Visual Studio, especially when connecting to Azure DevOps. Authentication could drop, folder browsing could hang, and source control would interrupt the work I was trying to do.
+
+Working with personal access token (PAT) authentication gave me a dependable way to connect and keep working. That became the foundation for this standalone client: quick history and diffs, cancellable requests, and clear reviews before submitting changes. My goal is to keep using Visual Studio as an editor while making day-to-day TFVC work more reliable.
+
+## Version and downloads
+
+The app displays its version in the title bar, header and splash screen. `TfvcExplorer --version` also prints it. Download precompiled builds from [GitHub Releases](https://github.com/scottemick/TfvcExplorer/releases). Each release names its version, operating system and CPU architecture and includes SHA-256 checksums.
+
+Publisher code signing and Apple notarization are not configured for the initial 1.0 downloads. Operating-system security checks may warn about or block these downloads. See the release notes for the signing status and the platform's normal verification requirements. Checksums verify downloaded bytes; they are not a publisher signature.
+
 ## Build and run
 
 Install the .NET 10 SDK or a newer stable SDK. From this directory:
@@ -40,6 +52,8 @@ Use `examples/profile.example.json` as a metadata-only template. Place a real pr
 
 Choose **Pending / Check in** in the top toolbar or the **Pending & check-in** tab for pending-file diffs, explicit exclusive checkout, previewed file adds, guarded Get Latest, saved check-in plans, policy preview and reviewed submission. The page explains whether a connection or Windows adapter is required to enable its controls.
 
+The pending grid includes the baseline server changeset, such as `C2190`; `New` identifies a pending add. This file revision is separate from the app's version. Drag the divider between column headings to resize any grid column, or hover over a cell to see its complete value. TFVC flags such as `Edit, Encoding` are shown in full by default in the wider Change column.
+
 Right-click a file or folder in **Folders** for history, exclusive checkout, Add, pending/check-in review and scoped Get Latest. The menu uses the row under the pointer. File checkout is enabled only for a downloaded local file. Right-click pending changes for a diff, check-in review, refresh, or unchanged-checkout undo. Undo refuses modified contents and never silently discards edits.
 
 Get Latest is scoped to an existing mapped local folder; workspace-root Get is disabled. The adapter refuses recursive adds and delegates all workspace mutation checks to the existing module.
@@ -65,11 +79,11 @@ dotnet run --project tests/Explorer.Checks -c Release
 dotnet publish src/Explorer.App -c Release -r linux-x64 --self-contained true -o artifacts/linux-x64
 ```
 
-Supported publish targets in the included GitHub workflow are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. Each build runs the portable deterministic checks; no live credentials are required by CI. macOS application bundling, signing/notarization, installers and Linux desktop packages are future distribution work. The workflow uploads build artifacts and does not publish a release automatically.
+Supported publish targets in the included GitHub workflow are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. Native Windows, Linux and macOS hosts build self-contained archives, including macOS `.app` bundles. Each build runs the portable core and headless UI checks; no live credentials are required by CI. A matching version tag publishes the six packages from the successful build of that exact main-branch commit, plus SHA-256 checksums. Publisher signing, Apple notarization and installers remain future work. See [running a download](DISTRIBUTION.md).
 
 The check runner verifies randomized diff reconstruction, newline and encoding handling, binary refusal, identity pinning, URL escaping, history/change pagination, adds/deletes/renames, cancellation and receipt-marker preservation.
 
-`dotnet run --project tests/Explorer.UiChecks -c Release` additionally verifies real right-click row targeting, context-menu discovery, safe disabled write actions without an adapter, icon loading, and the splash Escape handler. These checks use Avalonia's headless platform and do not contact TFVC or open a desktop window.
+`dotnet run --project tests/Explorer.UiChecks -c Release` additionally verifies real right-click row targeting, context-menu discovery, safe disabled write actions without an adapter, icon loading, actual column-divider dragging, complete hover text, base-version labels, visible app version and the splash Escape handler. These checks use Avalonia's headless platform and do not contact TFVC or open a desktop window.
 
 Optional live reads use a private profile:
 
@@ -81,8 +95,8 @@ Live checks are read-only. Private workspace integration checks additionally tak
 
 Package public source with `scripts/PackSource.ps1`. It uses an explicit allowlist and excludes local profiles, credentials, build output, worker requests, plans and receipts. Never upload the entire personal project directory or application-data directory. Review the resulting source archive before publishing it.
 
-## Preview status
+## Compatibility status
 
-This is an initial working preview, not an official Microsoft client. Azure DevOps Services REST API 7.1 was verified live. Older on-premises TFS servers and other authentication providers have not been validated. Workspace mutations retain the external module's capabilities and limitations; the portable UI does not make those Windows-only SDK operations cross-platform.
+This is an independent client. Azure DevOps Services REST API 7.1 was verified live. Older on-premises TFS servers and other authentication providers have not been validated. Workspace mutations retain the external module's capabilities and limitations; the portable UI does not make those Windows-only SDK operations cross-platform.
 
 See `LICENSE` and `THIRD-PARTY-NOTICES.md` before redistribution.

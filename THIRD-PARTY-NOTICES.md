@@ -9,7 +9,9 @@ TFVC Explorer source is MIT licensed. Its dependencies retain their own copyrigh
 | SkiaSharp and native Skia assets | MIT plus bundled upstream notices; https://github.com/mono/SkiaSharp |
 | HarfBuzzSharp and native text-shaping assets | MIT plus bundled upstream notices; https://github.com/mono/SkiaSharp |
 | .NET runtime and runtime libraries | MIT and component notices; https://github.com/dotnet/runtime |
+| MicroCom.Runtime | MIT; https://github.com/kekekeks/MicroCom |
+| Tmds.DBus.Protocol | MIT; https://github.com/tmds/Tmds.DBus |
 
-Self-contained distributions must retain the runtime's `LICENSE.txt` and `ThirdPartyNotices.txt` and applicable native dependency notices. The publishing workflow includes the app's license and these notes. Review and retain the licenses/notices supplied by each dependency when preparing an installer or public binary release.
+Self-contained distributions retain the runtime's `LICENSE.txt` and `ThirdPartyNotices.txt`. `scripts/PackageRelease.ps1` copies the restored NuGet packages' license and native upstream notice files into `THIRD-PARTY-LICENSES`, using the exact versions in the application lock file. For MIT packages declaring the license expression without a bundled license file, it includes the MIT text with the package's declared copyright. The archive also contains the app's license and these notes. Retain these files when redistributing.
 
 The Microsoft TFVC SDK and the optional locally installed guarded workspace module are not included in this source release. Their installation, use and redistribution are subject to their own terms. They are not required to compile the portable app.

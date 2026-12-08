@@ -10,3 +10,8 @@ local-profile.json
 unresolved-operation.json
 artifacts/
 app/
+packages/
+*.pfx
+*.p12
+*.key
+*.snk

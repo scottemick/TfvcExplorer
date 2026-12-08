@@ -1,0 +1,48 @@
+name: Publish release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify tag and find the exact tested main commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' Directory.Build.props)
+          test "$GITHUB_REF_NAME" = "v$version"
+          run_id=''
+          for attempt in {1..30}; do
+            run_id=$(gh run list --workflow build.yml --branch main --event push --commit "$GITHUB_SHA" --limit 10 --json databaseId --jq '.[0].databaseId // empty')
+            if test -n "$run_id"; then break; fi
+            sleep 10
+          done
+          test -n "$run_id"
+          gh run watch "$run_id" --exit-status
+          gh run download "$run_id" --pattern 'TfvcExplorer-*' --dir fetched
+      - name: Verify packages and publish checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir dist
+          for rid in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
+            extension=zip
+            if [[ "$rid" == linux-* ]]; then extension=tar.gz; fi
+            name="TfvcExplorer-$version-$rid.$extension"
+            test -f "fetched/TfvcExplorer-$rid/$name"
+            cp "fetched/TfvcExplorer-$rid/$name" dist/
+          done
+          cd dist
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" *.zip *.tar.gz SHA256SUMS.txt --title "TFVC Explorer $version" --notes-file ../RELEASE-NOTES.md --verify-tag --latest

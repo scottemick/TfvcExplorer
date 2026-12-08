@@ -26,6 +26,7 @@ internal sealed class SplashWindow : Window
         AddText(canvas, "TFVC Explorer", 233, 34, "#EDFDFE", FontWeight.SemiBold);
         AddText(canvas, "EVERY CHANGE. IN VIEW.", 281, 14, "#64D8E9", FontWeight.Medium);
         AddText(canvas, "History  ·  Diffs  ·  Check-in", 331, 13, "#83AABA", FontWeight.Normal);
+        AddText(canvas, "Version " + ProductInfo.Version, 354, 11, "#83AABA", FontWeight.Normal);
         AddText(canvas, "ESC TO SKIP", 399, 11, "#83AABA", FontWeight.Normal);
         Content = new Border
         {
